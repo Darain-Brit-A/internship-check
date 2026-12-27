@@ -1,12 +1,14 @@
 """HTTP API. Pasted text is never stored or logged."""
 import os
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app import classifier
 from app.checker import check
 
 MAX_BODY = 100_000  # bytes; 10,000 characters fit even fully \u-escaped
@@ -18,7 +20,15 @@ TRUST_PROXY = os.getenv("TRUST_PROXY") == "1"
 # shortcut: in-process counters; move to a shared store if more than one worker serves traffic.
 hits: dict[str, list[float]] = {}
 
-app = FastAPI(title="Internship Check", docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    classifier.classify("warm up")  # importing and training can outlast the proxy's 30 s timeout
+    yield
+
+
+app = FastAPI(title="Internship Check", docs_url=None, redoc_url=None, openapi_url=None,
+              lifespan=lifespan)
 
 
 class CheckRequest(BaseModel):

@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import classifier, main
 
 
 @pytest.fixture
@@ -64,3 +64,10 @@ def test_global_cap_holds_when_forwarded_ips_are_spoofed(client, monkeypatch):
     codes = [client.post("/api/check", json={"text": "hi"},
                          headers={"x-forwarded-for": f"10.0.0.{i}"}).status_code for i in range(5)]
     assert codes == [200, 200, 200, 429, 429]
+
+
+def test_model_is_loaded_at_startup_not_on_the_first_request():
+    # The first load takes longer than the proxy's 30 s timeout on a slow disk.
+    classifier._model.cache_clear()
+    with TestClient(main.app):
+        assert classifier._model.cache_info().currsize == 1
