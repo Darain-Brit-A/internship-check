@@ -69,5 +69,5 @@ def company_name(text: str) -> str | None:
     match = COMPANY_RE.search(text)
     if not match:
         return None
-    name = re.sub(r"^(?:(?:At|From|Join|The|Dear|Welcome|To|By|With) +)+", "", match.group(1))
+    name = re.sub(r"^(?:(?:At|From|Join|The|Dear|Welcome|To|By|With|Our) +)+", "", match.group(1))
     return name[:200]
