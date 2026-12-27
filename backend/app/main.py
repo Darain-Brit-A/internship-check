@@ -11,6 +11,8 @@ from app.checker import check
 
 MAX_BODY = 100_000  # bytes; 10,000 characters fit even fully \u-escaped
 RATE_LIMIT, WINDOW = 30, 60  # requests per IP per seconds
+# Backstop: through the Next.js proxy a client can send its own X-Forwarded-For.
+GLOBAL_LIMIT = 300
 TRUST_PROXY = os.getenv("TRUST_PROXY") == "1"
 
 # shortcut: in-process counters; move to a shared store if more than one worker serves traffic.
@@ -28,21 +30,20 @@ class CheckRequest(BaseModel):
 def client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for")
     if TRUST_PROXY and forwarded:
-        return forwarded.split(",")[-1].strip()  # the entry our own proxy added
+        return forwarded.split(",")[-1].strip()[:64]  # the entry our own proxy added
     return request.client.host if request.client else "unknown"
 
 
 def limited(ip: str) -> bool:
     now = time.monotonic()
-    if len(hits) > 10_000:
-        for key in [k for k, v in hits.items() if now - v[-1] > WINDOW]:
-            del hits[key]
-    recent = [t for t in hits.get(ip, []) if now - t < WINDOW]
-    allowed = len(recent) < RATE_LIMIT
-    if allowed:
-        recent.append(now)
-    hits[ip] = recent
-    return not allowed
+    for key in [k for k, v in hits.items() if now - v[-1] >= WINDOW]:
+        del hits[key]
+    everyone = [t for t in hits.get("*", []) if now - t < WINDOW]
+    mine = [t for t in hits.get(ip, []) if now - t < WINDOW]
+    if len(everyone) >= GLOBAL_LIMIT or len(mine) >= RATE_LIMIT:
+        return True
+    hits["*"], hits[ip] = [*everyone, now], [*mine, now]
+    return False
 
 
 @app.middleware("http")

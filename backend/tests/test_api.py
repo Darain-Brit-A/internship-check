@@ -56,3 +56,11 @@ def test_forwarded_header_ignored_unless_trusted(client, monkeypatch):
     post = lambda ip: client.post("/api/check", json={"text": "hi"},
                                   headers={"x-forwarded-for": ip}).status_code
     assert [post("1.1.1.1"), post("2.2.2.2")] == [200, 429]
+
+
+def test_global_cap_holds_when_forwarded_ips_are_spoofed(client, monkeypatch):
+    monkeypatch.setattr(main, "GLOBAL_LIMIT", 3)
+    monkeypatch.setattr(main, "TRUST_PROXY", True)
+    codes = [client.post("/api/check", json={"text": "hi"},
+                         headers={"x-forwarded-for": f"10.0.0.{i}"}).status_code for i in range(5)]
+    assert codes == [200, 200, 200, 429, 429]
