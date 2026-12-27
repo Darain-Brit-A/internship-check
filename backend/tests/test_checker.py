@@ -2,6 +2,7 @@ import time
 
 import pytest
 
+from app.rules import text_signs
 from app.checker import check
 
 SCAM = ("Congratulations! You are selected for our internship without any interview. "
@@ -121,3 +122,11 @@ def test_hostile_input_finishes_quickly(junk):
     start = time.perf_counter()
     run(junk)
     assert time.perf_counter() - start < 2
+
+
+def test_fee_worded_without_a_pay_verb_is_caught():
+    for text in ("There is a nominal fee of 999 to get your offer letter.",
+                 "A one-time fee applies before joining.",
+                 "Fees of 1500 must reach us before joining."):
+        assert "fee_ask" in [s["kind"] for s in text_signs(text)], text
+    assert text_signs("There is no nominal fee and no fee of any kind.") == []

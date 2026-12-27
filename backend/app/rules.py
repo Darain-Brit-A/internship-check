@@ -44,6 +44,8 @@ _GAP = r"(?:\W{1,5}\w{1,30}){0,5}?\W{0,5}"
 _FEE = [re.compile(p, _FLAGS) for p in (
     rf"\b(?:pay|deposit|send|transfer|remit)\b{_GAP}(?:{_MONEY}|\b{_FEE_WORD}\b)",
     rf"\b{_PURPOSE} {{1,3}}(?:fees?|charges?|deposit|amount)\b",
+    r"\b(?:nominal|one[- ]time|refundable) {1,3}(?:fees?|charges?|deposit|amount)\b",
+    rf"\b(?:fees?|charges?|deposit) of (?:{_MONEY}|\d[\d,]{{1,9}}\b)",
     rf"{_MONEY} {{0,3}}(?:(?:for|as|towards) {{1,3}}(?:the |your |a )?)?{_PURPOSE}\b",
     rf"\b(?:fees?|paise|paisa|rupaye|rupees|rs ?\d{{1,7}}){_GAP}(?:bhejo|bhejiye|jama|bharo|do\b|dijiye)",
 )]
