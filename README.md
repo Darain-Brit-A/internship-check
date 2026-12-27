@@ -93,7 +93,7 @@ Do not add these offers to `data/seed_offers.csv`; they are the test set.
 
 - Put an HTTPS reverse proxy that **overwrites** `X-Forwarded-For` in front of the frontend. Without
   it, a visitor can send their own value and dodge the per-IP limit (30 a minute); only the overall
-  limit (300 a minute) holds. Compose binds to `127.0.0.1` for this reason.
+  limit (300 a minute) holds, and one visitor can use that up and block everyone else. Compose binds to `127.0.0.1` for this reason.
 - Do not expose the backend port.
 - Run one backend worker: rate-limit counts are in memory.
 - Do not turn on request-body logging in any proxy. Pasted text is personal data.

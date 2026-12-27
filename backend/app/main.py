@@ -59,8 +59,9 @@ def limited(ip: str) -> bool:
 @app.middleware("http")
 async def guard(request: Request, call_next):
     if request.method == "POST":
+        # Chunked bodies ignore Content-Length, which would dodge the size limit.
         length = request.headers.get("content-length")
-        if length is None or not length.isdigit():
+        if "transfer-encoding" in request.headers or length is None or not length.isdigit():
             return JSONResponse({"detail": "Content-Length required."}, 411)
         if int(length) > MAX_BODY:
             return JSONResponse({"detail": "Request too large."}, 413)

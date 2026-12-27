@@ -41,9 +41,24 @@ def split_url(url: str) -> tuple[str, str, str] | None:
     return parts.scheme.lower(), host + (f":{port}" if port else ""), parts.path
 
 
+_TECH_NAMES = {"asp.net", "socket.io"}
+
+
+def _is_link(url: str) -> bool:
+    """A bare "name.tld" must not be a degree (B.Com), a tech name or a missing space (you.In)."""
+    if "://" in url or url.lower().startswith("www."):
+        return True
+    host = url.split("/")[0]
+    if host.lower() in SHORTENERS:
+        return True
+    labels = host.split(".")
+    tld = labels[-1]
+    return len(labels[0]) > 1 and tld in (tld.lower(), tld.upper()) and host.lower() not in _TECH_NAMES
+
+
 def urls(text: str) -> list[str]:
     found = (m.group(0).rstrip(".,;:!?)]}'\"") for m in URL_RE.finditer(text))
-    return list(dict.fromkeys(u for u in found if split_url(u)))
+    return list(dict.fromkeys(u for u in found if split_url(u) and _is_link(u)))
 
 
 def registrable(host: str) -> str | None:
